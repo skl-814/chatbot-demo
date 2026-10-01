@@ -1,7 +1,7 @@
 [project]
 name = "chatbot"
 version = "0.1.0"
-description = "Add your description here"
+description = "a small and simple chatbot demo"
 readme = "README.md"
 authors = [
     { name = "skl-814", email = "skl2007814@163.com" }
