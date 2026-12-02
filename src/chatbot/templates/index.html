@@ -47,26 +47,9 @@
 {% endblock %}
 
 {% block body %}
-<main class="container" x-data="chatApp()">
-    <header>
-        <h1> deepseek chatbot</h1>
-    </header>
-    <div class="chat-container" x-ref="chatContainer">
-        <template x-for="(msg, index) in messages" :key="index">
-            <div class="message" :class="msg.role">
-                <div class="role" x-text="msg.role === 'user' ? 'you' : 'ai'"></div>
-                <div x-text="msg.content" :class="{ 'typing': msg.streaming }"></div>
-            </div>
-        </template>
-    </div>
 
-    <form @submit.prevent="sendMessage()">
-        <fieldset role="group">
-            <input type="text" x-model="input" placeholder="your message..." :disabled="isLoading" autocomplete="off">
-            <button type="submit" :aria-busy="isLoading" :disabled="isLoading || !input.trim()">send</button>
-        </fieldset>
-    </form>
-</main>
+<p>hello world!</p>
+
 {% endblock %}
 
 {% block footer_script %}

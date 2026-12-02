@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}chat - deepseek{% endblock %}
+
+{% block extra_head %}
+<style>
+    html, body {
+        height: 100%;
+        margin: 0;
+    }
+
+    body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* the shared navbar should not eat the viewport height */
+    /* nav {
+        flex: 0 0 auto;
+        margin: 0.5rem 5%;
+    } */
+
+    /* page = header + scrollable messages + pinned input bar */
+    main.container {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    main.container > header {
+        flex: 0 0 auto;
+        margin-bottom: 0.25rem;
+    }
+
+    .chat-container {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+
+    /* stays at the bottom instead of being pushed off screen */
+    .chat-input {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0.5rem 0 1rem;
+    }
+
+    .chat-input fieldset {
+        display: flex;
+        gap: 0.5rem;
+        margin: 0;
+    }
+
+    .chat-input input {
+        flex: 1;
+        margin: 0;
+    }
+
+    .chat-input button {
+        margin: 0;
+        max-height: 30px;
+    }
+
+    footer {
+        flex: 0 0 auto;
+        padding: 0 1rem;
+    }
+
+    .message {
+        margin-bottom: 0.75rem;
+        padding: 0.6rem 0.9rem;
+        border-radius: 12px;
+        max-width: 80%;
+    }
+
+    .message.user {
+        background: var(--pico-primary-background);
+        color: var(--pico-primary-inverse);
+        margin-left: auto;
+    }
+
+    .message.assistant {
+        background: var(--pico-secondary-background);
+        margin-right: auto;
+    }
+
+    .message .role {
+        font-size: 0.7rem;
+        opacity: 0.7;
+        margin-bottom: 0.25rem;
+    }
+
+    .typing::after {
+        content: "#";
+        animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/18.0.14/lib/marked.umd.min.js"
+    integrity="sha512-trN9mtGYvoySPVI909KTnwbJI9AkKPydRCV/qAsUG1+q39hhpKltEag9b5JpdjeIZn5i8IH62hHRFdbKwMFh9w=="
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js"
+    integrity="sha512-flQmhkXNRQ3iUfvtdCobtpMjCb6kE+zLnTiAulAQJ3WykVfy84JvCMOo6vhwWXHTXjR25h9Zj+LyGFRWKjRoag=="
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+{% endblock %}
+
+{% block body %}
+<main class="container" x-data="chatApp()">
+    <header>
+        <h1> deepseek chatbot</h1>
+    </header>
+    <div class="chat-container" x-ref="chatContainer">
+        <template x-for="(msg, index) in messages" :key="index">
+            <div class="message" :class="['bubble' ,msg.role]">
+                <div class="role" x-text="msg.role === 'user' ? 'you' : 'ai'"></div>
+                <!-- <div x-text="msg.content" :class="{ 'typing': msg.streaming }"></div> -->
+                <div x-html="renderMarkdown(msg.content)" :class="{ 'typing': msg.streaming }"></div>
+
+            </div>
+        </template>
+        <p x-show="isLoading"><small>thinking...</small></p>
+    </div>
+
+    <form @submit.prevent="sendMessage()" class="chat-input">
+        <fieldset role="group">
+            <input type="text" x-model="input" placeholder="your message..." :disabled="isLoading" autocomplete="off">
+            <button class="btn" type="submit" :aria-busy="isLoading" :disabled="isLoading || !input.trim()">send</button>
+            <button class="btn" type="button" class="secondary" @click="clearHistory()">clear all</button>
+        </fieldset>
+    </form>
+</main>
+{% endblock %}
+
+{% block footer_script %}
+<script src="{{ url_for('static', filename='js/chatApp.js') }}"></script>
+{% endblock %}

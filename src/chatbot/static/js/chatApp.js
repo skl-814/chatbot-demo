@@ -4,6 +4,49 @@ document.addEventListener("alpine:init", () => {
         isLoading: false,
         messages: [],
         history: [],
+        storage_key: 'chat_history_v1',
+
+        init() {
+            const saved = localStorage.getItem(this.storage_key);
+            if (saved) {
+                try {
+                    this.messages = JSON.parse(saved);
+                } catch (err) {
+                    this.messages = [];
+                }
+            }
+            this.$nextTick(() => this.scrollToBottom());
+
+            // cross page sync
+            window.addEventListener('storage', (e) => {
+                if (e.key === this.storage_key) {
+                    this.messages = JSON.parse(e.newValue || '[]');
+                }
+            });
+        },
+
+        save() {
+            try {
+                const toSave = this.messages.slice(-100);
+                localStorage.setItem(this.storage_key, JSON.stringify(toSave));
+            } catch (err) {
+                console.warn("cannot to save history", err);
+            }
+        },
+
+        clearHistory() {
+            if (!confirm('confirm to clear the history')) return;
+            this.messages = [];
+            this.history = [];
+            localStorage.removeItem(this.storage_key);
+        },
+
+        renderMarkdown(text) {
+            if (!text) return '';
+            // remove unsupported unicode chars
+            const html = marked.parse(text.replace(/^[\u200B\u200C\u200D\u200E\u200F\uFEFF]/, ""), { breaks: true, gfm: true });
+            return DOMPurify.sanitize(html);
+        },
 
         async sendMessage() {
             const text = this.input.trim();
@@ -20,17 +63,20 @@ document.addEventListener("alpine:init", () => {
             // keep the reactive proxy, not the raw object, so later
             // mutations to content/streaming trigger a re-render
             const aiMsg = this.messages[this.messages.length - 1];
+            this.save();
+
             await this.$nextTick();
             this.scrollToBottom();
 
             // make sse request
             try {
-                const res = await fetch("/chat", {
+                const res = await fetch("/api/chat", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         message: text,
                         history: this.history.slice(0, -1),
+                        model: 'deepseek-flash'
                     }),
                 });
 
